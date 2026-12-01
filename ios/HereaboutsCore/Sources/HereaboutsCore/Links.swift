@@ -1,5 +1,5 @@
 // The links a visitor follows to a seller, ported line by line from the website's affiliates.js (buyUrl, subId and
-// the Garden for Wildlife program) and from index.html (safeHref, the step that guards the buy button, and
+// the Garden for Wildlife and Nature Hills programs) and from index.html (safeHref, the step that guards the buy button, and
 // directionsHref, the Google Maps link for a shop nearby).
 //
 // buyUrl uses JavaScript's `new URL(...)` and `searchParams.set`, which re-write the whole address the WHATWG URL
@@ -22,6 +22,10 @@ public enum Links {
     /// Garden for Wildlife's code for us (GFW_REF).
     static let gardenForWildlifeRef = "12722502.jRlMYFbpTI8"
 
+    /// Our Awin publisher number (AWIN_PUBLISHER) and Nature Hills' Awin number (NATURE_HILLS_AWIN).
+    static let awinPublisher = "3148318"
+    static let natureHillsAwin = "67240"
+
     /// subId: the tag that tells an affiliate program which ecoregion and plant a click came from, like
     /// "71__asclepias-tuberosa", with "__app" added for a click from the phone app.
     public static func subId(ecoregion: String?, plantId: String, channel: Channel) -> String {
@@ -41,6 +45,10 @@ public enum Links {
             switch vendor.name {
             case "Garden for Wildlife":
                 if let link = gardenForWildlifeLink(url, subId(ecoregion: ecoregion, plantId: plantId, channel: channel)) {
+                    return link
+                }
+            case "Nature Hills":
+                if let link = natureHillsLink(url, subId(ecoregion: ecoregion, plantId: plantId, channel: channel)) {
                     return link
                 }
             default:
@@ -79,6 +87,14 @@ public enum Links {
         }
         let sep = base.unicodeScalars.contains("?") ? "&" : "?"
         return "\(base)\(sep)sca_ref=\(gardenForWildlifeRef)&sca_source=\(JSText.encodeURIComponent(subid))\(fragment)"
+    }
+
+    /// natureHillsLink: an Awin tracking link that forwards to the Nature Hills product page, with the tag in clickref.
+    /// nil where the website throws (not https://naturehills.com), and buyUrl falls back to the tracked link.
+    static func natureHillsLink(_ productUrl: String, _ subid: String) -> String? {
+        guard let link = WebURL(productUrl), link.scheme == "https", link.host == "naturehills.com" else { return nil }
+        return "https://www.awin1.com/cread.php?awinmid=\(natureHillsAwin)&awinaffid=\(awinPublisher)"
+            + "&clickref=\(JSText.encodeURIComponent(subid))&ued=\(JSText.encodeURIComponent(productUrl))"
     }
 
     /// directionsHref: a Google Maps directions link to a seller's shop, or nil when the seller has no point.

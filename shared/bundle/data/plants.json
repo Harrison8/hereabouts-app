@@ -756,6 +756,16 @@
           "VT",
           "WV"
         ]
+      },
+      {
+        "name": "Nature Hills",
+        "url": "https://naturehills.com/products/white-flowering-dogwood",
+        "price": "$34.92",
+        "size": "#1 Container 3-4 ft",
+        "form": "plant",
+        "inStock": true,
+        "variantId": "43612402384949",
+        "manual": true
       }
     ]
   },
@@ -5568,6 +5578,16 @@
         "size": "3\" Pots",
         "form": "plant",
         "inStock": false
+      },
+      {
+        "name": "Nature Hills",
+        "url": "https://naturehills.com/products/blunt-mountain-mint",
+        "price": "$34.83",
+        "size": "#1 Container",
+        "form": "plant",
+        "inStock": false,
+        "variantId": "60736982188402",
+        "manual": true
       }
     ]
   },
@@ -7503,6 +7523,16 @@
         "form": "plant",
         "inStock": true,
         "variantId": "26742"
+      },
+      {
+        "name": "Nature Hills",
+        "url": "https://naturehills.com/products/golden-star",
+        "price": "$26.90",
+        "size": "#1 Container",
+        "form": "plant",
+        "inStock": true,
+        "variantId": "43638496591925",
+        "manual": true
       }
     ]
   },
@@ -11316,6 +11346,16 @@
         "form": "plant",
         "inStock": false,
         "variantId": "26359"
+      },
+      {
+        "name": "Nature Hills",
+        "url": "https://naturehills.com/products/canadian-wild-ginger",
+        "price": "$41.24",
+        "size": "#1 Container",
+        "form": "plant",
+        "inStock": false,
+        "variantId": "60737303445874",
+        "manual": true
       }
     ]
   },

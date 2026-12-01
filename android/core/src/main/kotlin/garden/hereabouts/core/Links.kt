@@ -1,5 +1,5 @@
 // The links a visitor follows to a seller, ported line by line from the website's affiliates.js (buyUrl, subId and
-// the Garden for Wildlife program) and from index.html (safeHref, the step that guards the buy button, and
+// the Garden for Wildlife and Nature Hills programs) and from index.html (safeHref, the step that guards the buy button, and
 // directionsHref, the Google Maps link for a shop nearby). The same as the iPhone app's Links.swift.
 //
 // buyUrl uses JavaScript's `new URL(...)` and `searchParams.set`, which re-write the whole address the WHATWG URL
@@ -30,6 +30,10 @@ object Links {
     /** Garden for Wildlife's code for us (GFW_REF). */
     internal const val GARDEN_FOR_WILDLIFE_REF = "12722502.jRlMYFbpTI8"
 
+    /** Our Awin publisher number (AWIN_PUBLISHER) and Nature Hills' Awin number (NATURE_HILLS_AWIN). */
+    internal const val AWIN_PUBLISHER = "3148318"
+    internal const val NATURE_HILLS_AWIN = "67240"
+
     /**
      * subId: the tag that tells an affiliate program which ecoregion and plant a click came from, like
      * "71__asclepias-tuberosa", with "__app" added for a click from the phone app.
@@ -52,6 +56,9 @@ object Links {
             // The AFFILIATES table. A program that throws falls through to the tracked link.
             if (vendor.name == "Garden for Wildlife") {
                 gardenForWildlifeLink(programUrl, subId(ecoregion, plantId, channel))?.let { return it }
+            }
+            if (vendor.name == "Nature Hills") {
+                natureHillsLink(programUrl, subId(ecoregion, plantId, channel))?.let { return it }
             }
         }
         // new URL(undefined) throws, and the catch returns entry.url: undefined.
@@ -82,6 +89,19 @@ object Links {
         val sep = if (base.contains('?')) "&" else "?"
         val tag = JsText.encodeURIComponent(subid) ?: return null
         return "$base${sep}sca_ref=$GARDEN_FOR_WILDLIFE_REF&sca_source=$tag$fragment"
+    }
+
+    /**
+     * natureHillsLink: an Awin tracking link that forwards to the Nature Hills product page, with the tag in clickref.
+     * null where the website throws (not https://naturehills.com, or text encodeURIComponent cannot write), and
+     * buyUrl falls back to the tracked link.
+     */
+    internal fun natureHillsLink(productUrl: String, subid: String): String? {
+        val link = WebUrl.of(productUrl) ?: return null
+        if (link.scheme != "https" || link.host != "naturehills.com") return null
+        val tag = JsText.encodeURIComponent(subid) ?: return null
+        val target = JsText.encodeURIComponent(productUrl) ?: return null
+        return "https://www.awin1.com/cread.php?awinmid=$NATURE_HILLS_AWIN&awinaffid=$AWIN_PUBLISHER&clickref=$tag&ued=$target"
     }
 
     /**

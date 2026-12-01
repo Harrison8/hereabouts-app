@@ -328,6 +328,7 @@
         "MT"
       ]
     },
+    "affiliate": true,
     "confirmed": false,
     "site": "https://naturehills.com/",
     "location": "Mail-order",
@@ -335,7 +336,7 @@
     "region": "Nationwide",
     "specialty": "Trees, shrubs, and perennials, including a native plant list by state",
     "notes": "Ships plants to the lower 48 states except Idaho and Montana.",
-    "carriesCount": 38
+    "carriesCount": 42
   },
   "Garden for Wildlife": {
     "name": "Garden for Wildlife",
