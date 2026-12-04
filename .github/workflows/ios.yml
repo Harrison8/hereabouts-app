@@ -15,8 +15,13 @@ on:
         options:
           - ios17
           - release-check
+          - store-listing
           - store-screenshots
           - testflight
+      screenshots_run:
+        description: For store-listing, the number of the store-screenshots run whose pictures to upload
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -582,6 +587,93 @@ jobs:
             -authenticationKeyID "$APPLE_API_KEY_ID" \
             -authenticationKeyIssuerID "$APPLE_API_ISSUER_ID"
           echo "- Uploaded build ${{ github.run_number }} to App Store Connect. It shows under TestFlight after Apple's processing." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the key file
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/private_keys"
+
+  # Uploads the store listing to App Store Connect with fastlane's deliver tool and the same key as testflight: the
+  # text in ios/fastlane/metadata and the pictures a store-screenshots run made. Give that run's number in
+  # screenshots_run, after looking at its pictures. Nothing is submitted for review, no build is chosen and the
+  # answers to Apple's forms (privacy, age rating, prices, availability) are not touched. Runs only when chosen by
+  # hand, and only from main or a snapshot of a pull request.
+  store-listing:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run == 'store-listing' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/pr/')) }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+      SCREENSHOTS_RUN: ${{ inputs.screenshots_run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the key and the screenshots run are given
+        run: |
+          missing=""
+          for name in APPLE_API_KEY_ID APPLE_API_ISSUER_ID APPLE_API_KEY_P8; do
+            [ -n "${!name:-}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::These secrets are not saved in this project:$missing."
+            exit 1
+          fi
+          if ! [[ "$SCREENSHOTS_RUN" =~ ^[0-9]+$ ]]; then
+            echo "::error::Give the number of a finished store-screenshots run in screenshots_run."
+            exit 1
+          fi
+
+      - name: Get the pictures from that run
+        uses: actions/download-artifact@v8
+        with:
+          name: store-screenshots
+          run-id: ${{ inputs.screenshots_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/shots
+
+      # deliver reads screenshots/<language>/ and tells the phone size from each picture's pixel size.
+      - name: Put the pictures where deliver reads them
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/screenshots/en-US"
+          find "$RUNNER_TEMP/shots" -type f \( -name '*.png' -o -name '*.jpg' \) -exec cp {} "$RUNNER_TEMP/screenshots/en-US/" \;
+          ls "$RUNNER_TEMP/screenshots/en-US"
+          n=$(ls "$RUNNER_TEMP/screenshots/en-US" | wc -l | tr -d ' ')
+          [ "$n" -gt 0 ] || { echo "::error::Run $SCREENSHOTS_RUN has no pictures."; exit 1; }
+
+      # The key is written to a file only this job can read, never printed, and removed by the last step.
+      - name: Save the App Store Connect key for this job
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          jq -n --arg id "$APPLE_API_KEY_ID" --arg issuer "$APPLE_API_ISSUER_ID" --arg key "$(printf '%s\n' "$APPLE_API_KEY_P8" | tr -d '\r')" \
+            '{key_id: $id, issuer_id: $issuer, key: $key, in_house: false}' > "$RUNNER_TEMP/private_keys/asc.json"
+
+      - name: Upload the listing
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          fastlane deliver \
+            --api_key_path "$RUNNER_TEMP/private_keys/asc.json" \
+            --platform ios \
+            --app_identifier garden.hereabouts.app \
+            --app_version 1.0 \
+            --metadata_path fastlane/metadata \
+            --screenshots_path "$RUNNER_TEMP/screenshots" \
+            --overwrite_screenshots true \
+            --skip_binary_upload true \
+            --submit_for_review false \
+            --run_precheck_before_submit false \
+            --automatic_release false \
+            --force true
+          echo "- Uploaded the listing text and $(ls "$RUNNER_TEMP/screenshots/en-US" | wc -l | tr -d ' ') pictures from run $SCREENSHOTS_RUN. Nothing was submitted." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Delete the key file
         if: always()
