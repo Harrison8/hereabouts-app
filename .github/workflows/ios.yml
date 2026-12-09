@@ -35,7 +35,7 @@ jobs:
   app:
     # Only on a push. A by-hand run starts just the job chosen in the run input.
     if: ${{ github.event_name == 'push' }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -118,23 +118,23 @@ jobs:
           xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
           xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
 
-      # iPhone 17 on the newest iOS 26 the machine has.
-      - name: Screen tests on iOS 26
+      # iPhone 17 on the newest iOS 27 the machine has.
+      - name: Screen tests on iOS 27
         working-directory: ios
         run: |
           set -euo pipefail
           udid=$(jq -rn --slurpfile rt "$RUNNER_TEMP/runtimes.json" --slurpfile dv "$RUNNER_TEMP/devices.json" '
-            [$rt[0].runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("26.")))]
+            [$rt[0].runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("27.")))]
               | sort_by(.version | split(".") | map(tonumber))
               | map(.identifier as $id | ($dv[0].devices[$id] // [])[] | select(.name == "iPhone 17") | .udid)
               | last // empty')
           if [ -z "$udid" ]; then
-            echo "::error::No iPhone 17 simulator on iOS 26 on this machine."
+            echo "::error::No iPhone 17 simulator on iOS 27 on this machine."
             exit 1
           fi
           echo "Testing on iPhone 17 ($udid)."
           echo "UDID=$udid" >> "$GITHUB_ENV"
-          echo "- iPhone 17, iOS 26: ran" >> "$GITHUB_STEP_SUMMARY"
+          echo "- iPhone 17, iOS 27: ran" >> "$GITHUB_STEP_SUMMARY"
           # "Use my location" is allowed before the tests start, so the screen test never waits on the phone's own
           # permission question, which the test machine is slow to show.
           xcrun simctl boot "$udid" 2>/dev/null || true
@@ -145,7 +145,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$udid,arch=arm64" \
             -derivedDataPath "$DERIVED" \
             -skip-testing:HereaboutsUITests/StoreScreenshotTests \
-            -resultBundlePath "$RESULTS/ios26.xcresult"
+            -resultBundlePath "$RESULTS/ios27.xcresult"
 
       # Every screenshot the screen tests attached, named by run and screen, from each result.
       - name: Take the screenshots out of the results
@@ -206,7 +206,7 @@ jobs:
   # when chosen by hand, never on a push.
   ios17:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run == 'ios17' }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -313,7 +313,7 @@ jobs:
   # it, its version numbers and the encryption answer. Nothing is uploaded. Runs only when chosen by hand.
   release-check:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run == 'release-check' }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -372,7 +372,7 @@ jobs:
   # status bar. Runs only when chosen by hand.
   store-screenshots:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run == 'store-screenshots' }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -409,7 +409,7 @@ jobs:
           xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
           xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
 
-      # The screenshot test on the iPhone 17 Pro Max and the iPhone 17, each on the newest iOS 26 the machine has.
+      # The screenshot test on the iPhone 17 Pro Max and the iPhone 17, each on the newest iOS 27 the machine has.
       # Each phone's status bar shows 9:41, full battery and full signal first.
       - name: Take the pictures on two phones
         working-directory: ios
@@ -417,7 +417,7 @@ jobs:
           set -euo pipefail
           udid_of() {
             jq -rn --arg name "$1" --slurpfile rt "$RUNNER_TEMP/runtimes.json" --slurpfile dv "$RUNNER_TEMP/devices.json" '
-              [$rt[0].runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("26.")))]
+              [$rt[0].runtimes[] | select(.platform == "iOS" and .isAvailable and (.version | startswith("27.")))]
                 | sort_by(.version | split(".") | map(tonumber))
                 | map(.identifier as $id | ($dv[0].devices[$id] // [])[] | select(.name == $name) | .udid)
                 | last // empty'
@@ -428,7 +428,7 @@ jobs:
             name="${pair#*:}"
             udid=$(udid_of "$name")
             if [ -z "$udid" ]; then
-              echo "::error::No $name simulator on iOS 26 on this machine."
+              echo "::error::No $name simulator on iOS 27 on this machine."
               exit 1
             fi
             echo "Photographing on $name ($udid)."
@@ -502,7 +502,7 @@ jobs:
   # and only from main or a snapshot of a pull request, never from another branch.
   testflight:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run == 'testflight' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/pr/')) }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
@@ -599,7 +599,7 @@ jobs:
   # hand, and only from main or a snapshot of a pull request.
   store-listing:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run == 'store-listing' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/pr/')) }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     permissions:
       contents: read
