@@ -230,7 +230,9 @@ final class FirstOpenUnitTests: XCTestCase {
     @MainActor
     func testTheVersionAndTheShippedDataDate() throws {
         XCTAssertEqual(SettingsView.versionText(info: ["CFBundleShortVersionString": "1.0", "CFBundleVersion": "1"]), "1.0 (1)")
-        XCTAssertEqual(SettingsView.versionText(info: Bundle.main.infoDictionary), "1.0 (1)")
+        // The app's own version changes with each release (1.0.1 since 2026-12-14), so only its form is checked here.
+        let own = SettingsView.versionText(info: Bundle.main.infoDictionary)
+        XCTAssertTrue(own.range(of: #"^\d+\.\d+(\.\d+)? \(\d+\)$"#, options: .regularExpression) != nil, "The version reads as \(own)")
         let shipped = AppModel.forLaunch(arguments: []).data.version.dataDate
         XCTAssertTrue(SettingsView.dataDay(shipped).range(of: #"^[A-Z][a-z]+ \d{1,2}, \d{4}$"#, options: .regularExpression) != nil,
                       "The shipped date \(shipped) reads as \(SettingsView.dataDay(shipped))")
